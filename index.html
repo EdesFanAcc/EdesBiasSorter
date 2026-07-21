@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MORTVAE TERRAE · сортер персонажей</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --marble:#ece3cf;
+    --marble-dark:#d9cba8;
+    --marble-shadow:#c4b48c;
+    --ink:#2b2118;
+    --ink-soft:#4a3b2c;
+    --oxblood:#7a2426;
+    --oxblood-dark:#54181a;
+    --gold:#b8862b;
+    --gold-light:#d9ac54;
+    --bronze-dark:#5c3f18;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at top, #f4ecda 0%, var(--marble) 45%, var(--marble-dark) 100%);
+    color:var(--ink);
+    font-family:'EB Garamond', serif;
+    min-height:100vh;
+    padding:32px 16px 80px;
+    position:relative;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(90,65,30,.035) 0px, transparent 1px, transparent 3px),
+      repeating-linear-gradient(90deg, rgba(90,65,30,.02) 0px, transparent 1px, transparent 4px);
+    pointer-events:none;
+    z-index:0;
+  }
+  .wrap{max-width:760px; margin:0 auto; position:relative; z-index:1;}
+
+  .meander{
+    height:14px;
+    width:100%;
+    background-image: linear-gradient(var(--gold) 2px, transparent 2px),
+      linear-gradient(90deg, var(--gold) 2px, transparent 2px);
+    background-size: 28px 14px;
+    background-position: 0 0, 0 0;
+    opacity:.85;
+    -webkit-mask-image: repeating-linear-gradient(90deg,#000 0 14px, transparent 14px 28px);
+    mask-image: repeating-linear-gradient(90deg,#000 0 14px, transparent 14px 28px);
+  }
+  .meander.flip{transform:scaleY(-1);}
+
+  header{text-align:center; margin-bottom:28px;}
+  .eyebrow{
+    letter-spacing:.35em; text-transform:uppercase; font-size:12px;
+    color:var(--oxblood); font-family:'Cinzel',serif; font-weight:600;
+    margin:14px 0 6px;
+  }
+  h1{
+    font-family:'Cinzel',serif; font-weight:900; letter-spacing:.08em;
+    font-size:clamp(28px,6vw,42px); margin:0; color:var(--ink);
+    text-shadow:0 1px 0 rgba(255,255,255,.4);
+  }
+  .subtitle{
+    font-style:italic; color:var(--ink-soft); font-size:17px; margin:10px auto 0;
+    max-width:520px; line-height:1.5;
+  }
+  .warning{
+    font-size:14px; color:var(--bronze-dark); margin-top:10px; opacity:.85;
+  }
+
+  .status{
+    text-align:center; margin:26px 0 18px; font-family:'Cinzel',serif;
+    letter-spacing:.08em; color:var(--oxblood-dark); font-size:14px;
+  }
+  .status b{font-size:16px;}
+  .progress-track{
+    width:100%; max-width:420px; height:10px; margin:10px auto 0;
+    background:var(--marble-dark); border:1px solid var(--bronze-dark);
+    border-radius:2px; overflow:hidden; position:relative;
+  }
+  .progress-fill{
+    height:100%; background:linear-gradient(90deg,var(--oxblood),var(--gold-light));
+    transition:width .4s ease;
+  }
+
+  .arena{
+    display:grid; grid-template-columns:1fr auto 1fr; gap:14px;
+    align-items:center; margin:0 auto 20px;
+  }
+  .vs{
+    font-family:'Cinzel',serif; font-size:22px; color:var(--gold);
+    text-shadow:0 1px 2px rgba(0,0,0,.3);
+  }
+  .card{
+    background:linear-gradient(180deg,#f6efdd,#e8dcc0);
+    border:2px solid var(--bronze-dark);
+    border-radius:3px;
+    padding:14px 12px 16px;
+    text-align:center;
+    cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease;
+    box-shadow:0 3px 0 rgba(0,0,0,.15), inset 0 0 0 1px rgba(184,134,43,.35);
+    position:relative;
+  }
+  .card:hover{transform:translateY(-3px); box-shadow:0 8px 14px rgba(0,0,0,.2), inset 0 0 0 1px rgba(184,134,43,.55);}
+  .card:active{transform:translateY(0);}
+  .portrait{
+    width:100%; aspect-ratio:1/1; background:var(--marble-dark);
+    border:3px double var(--gold);
+    border-radius:2px;
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden; margin-bottom:10px;
+    color:var(--bronze-dark); font-family:'Cinzel',serif; font-size:11px;
+    letter-spacing:.05em;
+  }
+  .portrait img{width:100%; height:100%; object-fit:cover; display:block;}
+  .portrait .fallback{padding:8px; opacity:.55; text-align:center; line-height:1.4;}
+  .card .name{
+    font-family:'Cinzel',serif; font-weight:600; font-size:15px;
+    letter-spacing:.03em; color:var(--ink);
+  }
+
+  .choices{
+    display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:520px; margin:6px auto 0;
+  }
+  .choice-btn{
+    font-family:'EB Garamond',serif; font-style:italic; font-size:14px;
+    background:transparent; border:1px solid var(--bronze-dark); color:var(--ink-soft);
+    padding:9px 6px; border-radius:2px; cursor:pointer; letter-spacing:.02em;
+  }
+  .choice-btn:hover{background:var(--marble-dark);}
+
+  .done-banner{
+    display:none; text-align:center; font-family:'Cinzel',serif; letter-spacing:.06em;
+    color:var(--oxblood-dark); font-size:16px; margin:10px 0 26px;
+  }
+  .done-banner.show{display:block;}
+
+  .controls{
+    text-align:center; margin-top:30px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;
+  }
+  .btn{
+    font-family:'Cinzel',serif; font-size:13px; letter-spacing:.06em;
+    background:var(--oxblood); color:var(--marble); border:none;
+    padding:10px 20px; border-radius:2px; cursor:pointer;
+    box-shadow:0 2px 0 var(--oxblood-dark);
+  }
+  .btn:hover{background:var(--oxblood-dark);}
+  .btn.secondary{
+    background:transparent; color:var(--ink-soft); border:1px solid var(--bronze-dark);
+    box-shadow:none;
+  }
+  .btn.secondary:hover{background:var(--marble-dark);}
+
+  .results{display:none; margin-top:20px;}
+  .results.show{display:block;}
+  .results h2{
+    font-family:'Cinzel',serif; text-align:center; font-size:20px; letter-spacing:.06em;
+    color:var(--oxblood-dark); margin-bottom:4px;
+  }
+  .results .caption{text-align:center; font-style:italic; color:var(--ink-soft); font-size:14px; margin-bottom:18px;}
+  table{width:100%; border-collapse:collapse; background:rgba(246,239,221,.7); border:1px solid var(--bronze-dark);}
+  thead th{
+    font-family:'Cinzel',serif; font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+    background:var(--oxblood); color:var(--marble); padding:10px 8px; text-align:left;
+  }
+  tbody td{padding:9px 10px; border-bottom:1px solid var(--marble-shadow); font-size:15px;}
+  tbody tr:nth-child(odd){background:rgba(217,203,168,.25);}
+  td.rank{font-family:'Cinzel',serif; color:var(--bronze-dark); width:40px;}
+  td.thumb{width:52px;}
+  td.thumb img{width:36px; height:36px; object-fit:cover; border:1px solid var(--gold); border-radius:2px; display:block;}
+  td.thumb .fallback-tiny{width:36px; height:36px; background:var(--marble-dark); border:1px solid var(--gold); display:block; border-radius:2px;}
+
+  footer{text-align:center; margin-top:40px; font-size:12px; color:var(--ink-soft); opacity:.6; font-style:italic;}
+
+  @media (max-width:480px){
+    .arena{grid-template-columns:1fr auto 1fr; gap:8px;}
+    .card{padding:10px 6px 12px;}
+    .card .name{font-size:13px;}
+    .choices{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="meander"></div>
+  <header>
+    <div class="eyebrow">Mortvae Terrae &middot; цикл «Мёртвые земли»</div>
+    <h1>Сортер персонажей</h1>
+    <p class="subtitle">Выбирай, кто тебе ближе в каждой схватке — и получишь свой личный список фаворитов цикла.</p>
+    <p class="warning">часто нажимать «нравятся оба» / «нет мнения» — портит точность результата</p>
+  </header>
+  <div class="meander flip"></div>
+
+  <div class="status">
+    Схватка <b id="battleNum">1</b> &nbsp;·&nbsp; <span id="progressPct">0%</span> размечено
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
+  <div id="arenaSection">
+    <div class="arena">
+      <div class="card" id="cardLeft" onclick="handleChoice(-1)">
+        <div class="portrait" id="portraitLeft"></div>
+        <div class="name" id="nameLeft"></div>
+      </div>
+      <div class="vs">⚔</div>
+      <div class="card" id="cardRight" onclick="handleChoice(1)">
+        <div class="portrait" id="portraitRight"></div>
+        <div class="name" id="nameRight"></div>
+      </div>
+    </div>
+
+    <div class="choices">
+      <button class="choice-btn" onclick="handleChoice(0)">нравятся оба</button>
+      <button class="choice-btn" onclick="handleChoice(0)">нет мнения / не знаю их / без разницы</button>
+    </div>
+  </div>
+
+  <p class="done-banner" id="doneBanner">Все схватки завершены — вот итоговый список.</p>
+
+  <div class="controls">
+    <button class="btn secondary" onclick="resetAll()">Начать заново</button>
+  </div>
+
+  <div class="results" id="resultsBlock">
+    <h2>Итоговый список</h2>
+    <p class="caption">персонажи с одинаковым рангом были отмечены как «нравятся одинаково»</p>
+    <table>
+      <thead><tr><th>#</th><th></th><th>Персонаж</th></tr></thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+  </div>
+
+  <footer>сортер сделан для цикла «Мёртвые земли» Эдеса &middot; изображения подгружаются из папки /images</footer>
+</div>
+
+<script>
+/* ---------- данные персонажей ----------
+   поле "img" — имя файла, который нужно положить в папку /images рядом с index.html
+   если файла нет — просто покажется имя без картинки, ничего не сломается
+*/
+const CHARACTERS = [
+  {name:"Луций Авитус Эдерион", img:"lucius-avitus-ederion.jpg"},
+  {name:"Орхо",                  img:"orkho.jpg"},
+  {name:"Праймус Арвина",        img:"primus-arvina.jpg"},
+  {name:"Марк Центо",            img:"mark-tsento.jpg"},
+  {name:"Талия",                 img:"talia.jpg"},
+  {name:"Рада",                  img:"rada.jpg"},
+  {name:"Терций",                img:"tertius.jpg"},
+  {name:"Барбус Биола",          img:"barbus-biola.jpg"},
+  {name:"Публий Авитус",         img:"publius-avitus.jpg"},
+  {name:"Гай Корвин",            img:"gaius-corvin.jpg"},
+  {name:"Тит Корвин",            img:"titus-corvin.jpg"},
+  {name:"Тиберий Авитус",        img:"tiberius-avitus.jpg"},
+  {name:"Сайна",                 img:"sayna.jpg"},
+  {name:"Айлан",                 img:"ailan.jpg"},
+  {name:"Милош",                 img:"milosh.jpg"},
+  {name:"Кир Калеста",           img:"kir-kalesta.jpg"},
+  {name:"Тамьян",                img:"tamyan.jpg"},
+  {name:"Бай",                   img:"bay.jpg"},
+  {name:"Терн",                  img:"tern.jpg"},
+];
+
+const STORAGE_KEY = "edes-sorter-state-v2";
+
+/* =========================================================================
+   Алгоритм сортировки — прямой перенос оригинального кода biasorter.tumblr.com
+   (merge sort: список рекурсивно делится пополам, а каждое сравнение —
+   это шаг слияния двух уже упорядоченных половин; равенство/затрудняюсь
+   ответить трактуется как ничья и связывается через equal[])
+   ========================================================================= */
+
+let state = null;
+
+function initList(){
+  const N = CHARACTERS.length;
+  const lstMember = [];
+  const parent = [];
+  let n = 0;
+
+  lstMember[0] = [];
+  for(let i=0;i<N;i++) lstMember[0][i] = i;
+  parent[0] = -1;
+  let totalSize = 0;
+  n = 1;
+
+  for(let i=0;i<lstMember.length;i++){
+    if(lstMember[i].length >= 2){
+      const mid = Math.ceil(lstMember[i].length/2);
+      lstMember[n] = lstMember[i].slice(0, mid);
+      totalSize += lstMember[n].length;
+      parent[n] = i;
+      n++;
+      lstMember[n] = lstMember[i].slice(mid, lstMember[i].length);
+      totalSize += lstMember[n].length;
+      parent[n] = i;
+      n++;
+    }
+  }
+
+  const rec = [];
+  for(let i=0;i<N;i++) rec[i] = 0;
+
+  const equal = [];
+  for(let i=0;i<=N;i++) equal[i] = -1;
+
+  state = {
+    lstMember, parent, equal, rec,
+    nrec: 0,
+    cmp1: lstMember.length-2,
+    cmp2: lstMember.length-1,
+    head1: 0,
+    head2: 0,
+    numQuestion: 1,
+    totalSize,
+    finishSize: 0,
+    finishFlag: 0
+  };
+}
+
+// flag: -1 = выбрали левого, 1 = выбрали правого, 0 = ничья/оба/нет мнения
+function sortList(flag){
+  const s = state;
+
+  if(flag < 0){
+    s.rec[s.nrec] = s.lstMember[s.cmp1][s.head1];
+    s.head1++; s.nrec++; s.finishSize++;
+    while(s.equal[s.rec[s.nrec-1]] !== -1){
+      s.rec[s.nrec] = s.lstMember[s.cmp1][s.head1];
+      s.head1++; s.nrec++; s.finishSize++;
+    }
+  } else if(flag > 0){
+    s.rec[s.nrec] = s.lstMember[s.cmp2][s.head2];
+    s.head2++; s.nrec++; s.finishSize++;
+    while(s.equal[s.rec[s.nrec-1]] !== -1){
+      s.rec[s.nrec] = s.lstMember[s.cmp2][s.head2];
+      s.head2++; s.nrec++; s.finishSize++;
+    }
+  } else {
+    s.rec[s.nrec] = s.lstMember[s.cmp1][s.head1];
+    s.head1++; s.nrec++; s.finishSize++;
+    while(s.equal[s.rec[s.nrec-1]] !== -1){
+      s.rec[s.nrec] = s.lstMember[s.cmp1][s.head1];
+      s.head1++; s.nrec++; s.finishSize++;
+    }
+    s.equal[s.rec[s.nrec-1]] = s.lstMember[s.cmp2][s.head2];
+    s.rec[s.nrec] = s.lstMember[s.cmp2][s.head2];
+    s.head2++; s.nrec++; s.finishSize++;
+    while(s.equal[s.rec[s.nrec-1]] !== -1){
+      s.rec[s.nrec] = s.lstMember[s.cmp2][s.head2];
+      s.head2++; s.nrec++; s.finishSize++;
+    }
+  }
+
+  if(s.head1 < s.lstMember[s.cmp1].length && s.head2 === s.lstMember[s.cmp2].length){
+    while(s.head1 < s.lstMember[s.cmp1].length){
+      s.rec[s.nrec] = s.lstMember[s.cmp1][s.head1];
+      s.head1++; s.nrec++; s.finishSize++;
+    }
+  } else if(s.head1 === s.lstMember[s.cmp1].length && s.head2 < s.lstMember[s.cmp2].length){
+    while(s.head2 < s.lstMember[s.cmp2].length){
+      s.rec[s.nrec] = s.lstMember[s.cmp2][s.head2];
+      s.head2++; s.nrec++; s.finishSize++;
+    }
+  }
+
+  if(s.head1 === s.lstMember[s.cmp1].length && s.head2 === s.lstMember[s.cmp2].length){
+    for(let i=0;i<s.lstMember[s.cmp1].length + s.lstMember[s.cmp2].length;i++){
+      s.lstMember[s.parent[s.cmp1]][i] = s.rec[i];
+    }
+    s.lstMember.pop();
+    s.lstMember.pop();
+    s.cmp1 -= 2;
+    s.cmp2 -= 2;
+    s.head1 = 0;
+    s.head2 = 0;
+
+    if(s.head1 === 0 && s.head2 === 0){
+      for(let i=0;i<CHARACTERS.length;i++) s.rec[i] = 0;
+      s.nrec = 0;
+    }
+  }
+
+  if(s.cmp1 < 0){
+    s.finishFlag = 1;
+  }
+
+  saveState();
+}
+
+/* =========================================================================
+   UI поверх алгоритма
+   ========================================================================= */
+
+function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return false;
+    const parsed = JSON.parse(raw);
+    // если список персонажей поменялся с прошлого раза — старое состояние не подходит
+    if(parsed.rec.length !== CHARACTERS.length) return false;
+    state = parsed;
+    return true;
+  }catch(e){ return false; }
+}
+
+function resetAll(){
+  if(state && !state.finishFlag && state.numQuestion > 1){
+    if(!confirm("Сбросить текущий прогресс и начать сортер заново?")) return;
+  }
+  initList();
+  saveState();
+  render();
+}
+
+function handleChoice(flag){
+  if(!state || state.finishFlag) return;
+  sortList(flag);
+  render();
+}
+
+function portraitHTML(c){
+  return `<img src="images/${c.img}" alt="${c.name}"
+            onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'fallback',innerText:'${c.name.replace(/'/g,"\\'")}'}))">`;
+}
+
+function render(){
+  const s = state;
+  const pct = Math.floor(s.finishSize*100 / s.totalSize);
+
+  if(s.finishFlag){
+    document.getElementById("battleNum").textContent = s.numQuestion - 1;
+    document.getElementById("progressPct").textContent = pct+"%";
+    document.getElementById("progressFill").style.width = pct+"%";
+    document.getElementById("arenaSection").style.display = "none";
+    document.getElementById("doneBanner").classList.add("show");
+    renderResults();
+    document.getElementById("resultsBlock").classList.add("show");
+    return;
+  }
+
+  document.getElementById("arenaSection").style.display = "";
+  document.getElementById("doneBanner").classList.remove("show");
+  document.getElementById("resultsBlock").classList.remove("show");
+
+  const aIdx = s.lstMember[s.cmp1][s.head1];
+  const bIdx = s.lstMember[s.cmp2][s.head2];
+  const A = CHARACTERS[aIdx], B = CHARACTERS[bIdx];
+
+  document.getElementById("nameLeft").textContent = A.name;
+  document.getElementById("nameRight").textContent = B.name;
+  document.getElementById("portraitLeft").innerHTML = portraitHTML(A);
+  document.getElementById("portraitRight").innerHTML = portraitHTML(B);
+  document.getElementById("battleNum").textContent = s.numQuestion;
+  document.getElementById("progressPct").textContent = pct+"%";
+  document.getElementById("progressFill").style.width = pct+"%";
+
+  s.numQuestion++;
+  saveState();
+}
+
+function renderResults(){
+  const s = state;
+  const order = s.lstMember[0];
+  let ranking = 1;
+  let sameRank = 1;
+  const rows = [];
+
+  for(let i=0;i<order.length;i++){
+    rows.push({ idx: order[i], rank: ranking });
+    if(i < order.length-1){
+      if(s.equal[order[i]] === order[i+1]){
+        sameRank++;
+      } else {
+        ranking += sameRank;
+        sameRank = 1;
+      }
+    }
+  }
+
+  const body = document.getElementById("resultsBody");
+  body.innerHTML = rows.map(r=>{
+    const c = CHARACTERS[r.idx];
+    return `<tr>
+      <td class="rank">${r.rank}</td>
+      <td class="thumb"><img src="images/${c.img}" alt="" onerror="this.outerHTML='<div class=\\'fallback-tiny\\'></div>'"></td>
+      <td>${c.name}</td>
+    </tr>`;
+  }).join("");
+}
+
+if(!loadState()){
+  initList();
+  saveState();
+}
+render();
+</script>
+</body>
+</html>
